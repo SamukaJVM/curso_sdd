@@ -1,0 +1,107 @@
+openapi: 3.0.3
+info:
+  title: API de Clientes
+  version: 1.0.0
+  description: Cadastro de cliente com endereço obtido pelo CEP.
+servers:
+  - url: http://localhost:8080
+paths:
+  /customers:
+    post:
+      summary: Cadastra um cliente
+      operationId: registerCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCustomerRequest'
+      responses:
+        '201':
+          description: Cliente cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Campo ausente, CPF inválido ou nome fora de 3 a 100 caracteres
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Endereço não encontrado para o CEP
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: CPF já está em uso
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Serviço de endereços indisponível (timeout de 5 s)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    RegisterCustomerRequest:
+      type: object
+      required: [name, cpf, zipCode]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          example: Maria da Silva
+        cpf:
+          type: string
+          description: Com ou sem máscara
+          example: 123.456.789-09
+        zipCode:
+          type: string
+          description: Com ou sem máscara
+          example: 38400-000
+    CustomerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        cpf:
+          type: string
+          description: Sempre mascarado
+          example: '***.456.789-**'
+        address:
+          $ref: '#/components/schemas/AddressResponse'
+    AddressResponse:
+      type: object
+      properties:
+        zipCode:
+          type: string
+          example: '38400000'
+        street:
+          type: string
+          example: Rua Cacoal
+        neighborhood:
+          type: string
+        city:
+          type: string
+          example: Uberlândia
+        state:
+          type: string
+          example: Minas Gerais
+    Problem:
+      type: object
+      description: ProblemDetail (RFC 7807); nunca contém o CPF completo
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

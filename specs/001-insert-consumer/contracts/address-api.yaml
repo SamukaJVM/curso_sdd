@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: API de Endereços (consumida)
+  version: 1.0.0
+  description: Contrato externo consumido via Feign. Usado também como base dos stubs do WireMock.
+servers:
+  - url: http://localhost:8082
+paths:
+  /addresses/{zip_code}:
+    get:
+      summary: Consulta endereço por CEP
+      parameters:
+        - name: zip_code
+          in: path
+          required: true
+          schema:
+            type: string
+          description: CEP com 8 dígitos, sem máscara
+      responses:
+        '200':
+          description: Endereço encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressApiResponse'
+              example:
+                street: Rua Cacoal
+                city: Uberlândia
+                state: Minas Gerais
+        '404':
+          description: CEP inexistente (assunção; o contrato informado só descreve o 200)
+components:
+  schemas:
+    AddressApiResponse:
+      type: object
+      properties:
+        street: { type: string }
+        city: { type: string }
+        state: { type: string }
