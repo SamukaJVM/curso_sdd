@@ -8,6 +8,15 @@
 
 **Entrada**: Descrição do usuário: "Deve ser criado um endpoint de cadastro de cliente que receba nome, CPF e CEP na requisição; a partir do CEP informado, o sistema deve consultar uma API externa para obter os dados do endereço e, em seguida, salvar o cliente com as informações retornadas."
 
+## Clarificações
+
+### Sessão 2026-12-22
+
+- Q: Quando o CEP existe, mas o serviço externo devolve o endereço incompleto, o cadastro deve ser concluído? → A: Sim. Apenas cidade e estado são obrigatórios; logradouro e bairro ficam vazios se não vierem.
+- Q: Quanto tempo o sistema deve esperar o serviço externo de endereços antes de informar indisponibilidade? → A: 5 segundos, sem nova tentativa automática.
+- Q: O CPF pode aparecer por inteiro em mensagens de erro e logs? → A: Não. Sempre mascarado (ex.: `***.456.789-**`).
+- Q: Quais regras o nome do cliente deve cumprir? → A: Entre 3 e 100 caracteres, desconsiderando espaços nas pontas.
+
 ## Cenários de Usuário e Testes *(obrigatório)*
 
 ### História de Usuário 1 - Cadastrar cliente com dados válidos (Prioridade: P1)
@@ -70,10 +79,11 @@ Um CPF com formato inválido é recusado com erro de validação, antes de qualq
 ### Casos de Borda
 
 - O que acontece quando o nome, o CPF ou o CEP não são informados? O sistema recusa o cadastro com erro de validação indicando o campo ausente.
-- O que acontece quando o serviço externo de endereços está indisponível ou demora a responder? O sistema informa que não foi possível obter o endereço no momento, não cadastra o cliente e permite nova tentativa.
+- O que acontece quando o serviço externo de endereços está indisponível ou demora a responder? O sistema informa que não foi possível obter o endereço no momento, não cadastra o cliente e permite nova tentativa manual. A espera máxima pelo serviço externo é de 5 segundos, sem nova tentativa automática.
 - O que acontece quando o CEP é enviado com ou sem máscara (ex.: `01310-100` e `01310100`)? Ambos são aceitos e tratados como equivalentes.
 - O que acontece quando o CPF é enviado com ou sem máscara? Ambos são aceitos e tratados como equivalentes, inclusive para a verificação de duplicidade.
 - O que acontece com duas solicitações simultâneas com o mesmo CPF? Apenas um cadastro é concluído; a outra recebe o erro de CPF já em uso.
+- O que acontece quando o CEP existe, mas o serviço externo não informa logradouro e/ou bairro (CEP geral de cidade)? O cadastro é concluído com esses campos vazios; cidade e estado são sempre exigidos.
 - O que acontece quando o CPF é inválido e o CEP também? O erro de CPF é retornado primeiro, sem consultar o serviço externo.
 
 ## Requisitos *(obrigatório)*
@@ -90,12 +100,15 @@ Um CPF com formato inválido é recusado com erro de validação, antes de qualq
 - **RF-008**: O sistema NÃO DEVE criar nenhum registro parcial quando qualquer validação ou consulta falhar.
 - **RF-009**: O sistema DEVE tratar CPF e CEP de forma equivalente com ou sem máscara.
 - **RF-010**: O sistema DEVE garantir a unicidade do CPF mesmo sob solicitações simultâneas.
-- **RF-011**: O sistema DEVE informar, com mensagem distinta e clara, a indisponibilidade do serviço externo de endereços, sem cadastrar o cliente.
+- **RF-011**: O sistema DEVE informar, com mensagem distinta e clara, a indisponibilidade do serviço externo de endereços, sem cadastrar o cliente, quando ele não responder em até 5 segundos e sem repetir a consulta automaticamente.
+- **RF-012**: O sistema DEVE concluir o cadastro quando o endereço retornado tiver ao menos cidade e estado, aceitando logradouro e bairro vazios. Se cidade ou estado vierem vazios, o endereço é tratado como não encontrado.
+- **RF-013**: O sistema NÃO DEVE exibir o CPF completo em mensagens de erro nem em registros de log; ele DEVE aparecer sempre mascarado (ex.: `***.456.789-**`).
+- **RF-014**: O sistema DEVE recusar, com erro de validação, nomes com menos de 3 ou mais de 100 caracteres, desconsiderando espaços no início e no fim.
 
 ### Entidades Principais
 
 - **Cliente**: Pessoa cadastrada no sistema. Atributos: nome, CPF (identificador único de negócio) e endereço.
-- **Endereço**: Dados de localização obtidos a partir do CEP (CEP, logradouro, bairro, cidade e estado), associados ao cliente no momento do cadastro.
+- **Endereço**: Dados de localização obtidos a partir do CEP (CEP, cidade e estado obrigatórios; logradouro e bairro opcionais), associados ao cliente no momento do cadastro.
 
 ## Critérios de Sucesso *(obrigatório)*
 
