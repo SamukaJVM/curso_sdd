@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: hexagonal
+  data:
+    mongodb:
+      database: hexagonal
+      auto-index-creation: true
+
+address-api:
+  url: http://localhost:8082
+  timeout-ms: 5000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
